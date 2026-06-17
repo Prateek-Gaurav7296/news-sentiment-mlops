@@ -3,5 +3,5 @@ creation_timestamp: 1781723216822
 deployment_job_id: null
 deployment_job_state: null
 description: null
-last_updated_timestamp: 1781723216824
+last_updated_timestamp: 1781724813225
 name: sentiment-multinomial-nb

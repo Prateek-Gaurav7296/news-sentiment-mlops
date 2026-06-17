@@ -1,0 +1,13 @@
+mlruns/
+.git/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+mlops/
+tests/
+pipelines/
+.github/
+*.md
+*.yml
+!docker-compose.yml

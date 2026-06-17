@@ -1,0 +1,10 @@
+artifact_location: /Users/prateekgaurav/mlops/mlruns/234250036402331890/models/m-94b02e1dbc5b4a90a4593ad3df2a02a9/artifacts
+creation_timestamp: 1781724814323
+experiment_id: '234250036402331890'
+last_updated_timestamp: 1781724816095
+model_id: m-94b02e1dbc5b4a90a4593ad3df2a02a9
+model_type: null
+name: model
+source_run_id: 3c5e5a8ddea742a0aedac30b38167e80
+status: 2
+status_message: null

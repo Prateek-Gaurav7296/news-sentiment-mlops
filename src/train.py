@@ -1,5 +1,7 @@
 """Train and compare 3 models with MLflow tracking, register best model."""
 
+import pickle
+
 import mlflow
 import mlflow.sklearn
 from mlflow.tracking import MlflowClient
@@ -106,3 +108,8 @@ if __name__ == "__main__":
     results = train_all_models(X_train, y_train, X_test, y_test, train_df, vectorizer)
     best_name, best_f1 = promote_best_model(results)
     print(f"\n[main] Done. Winner: {best_name} with F1={best_f1}")
+
+    best_model = MODELS[best_name]
+    with open("data/best_model.pkl", "wb") as f:
+        pickle.dump(best_model, f)
+    print("[main] Best model saved to data/best_model.pkl (Docker fallback).")

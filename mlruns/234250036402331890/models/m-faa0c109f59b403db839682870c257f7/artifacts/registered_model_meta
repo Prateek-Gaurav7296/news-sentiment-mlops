@@ -1,0 +1,2 @@
+model_name: sentiment-logistic-regression
+model_version: '2'

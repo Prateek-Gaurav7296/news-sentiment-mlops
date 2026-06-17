@@ -1,0 +1,134 @@
+name: Retrain and Deploy
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "api/**"
+      - "pipelines/**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Install dependencies
+        run: uv pip install --system -r requirements.txt
+
+      - name: Run tests
+        run: |
+          if [ -d "tests" ] && [ "$(ls -A tests/)" ]; then
+            pytest tests/ -v
+          else
+            echo "No tests found, skipping."
+          fi
+
+  build-and-push:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image
+        run: |
+          docker build --platform linux/amd64 -t news-sentiment-mlops .
+
+      - name: Tag and push to ECR
+        env:
+          ECR_REGISTRY: 050451372600.dkr.ecr.ap-south-1.amazonaws.com
+          ECR_REPOSITORY: news-sentiment-mlops
+          IMAGE_TAG: latest
+        run: |
+          IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker tag news-sentiment-mlops "$IMAGE_URI"
+          docker push "$IMAGE_URI"
+          echo "Pushed image: $IMAGE_URI"
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Deploy to AWS App Runner
+        env:
+          ECR_IMAGE: 050451372600.dkr.ecr.ap-south-1.amazonaws.com/news-sentiment-mlops:latest
+          SERVICE_NAME: news-sentiment-mlops
+          ROLE_ARN: arn:aws:iam::050451372600:role/AppRunnerECRAccessRole
+        run: |
+          # Check if service already exists
+          SERVICE_ARN=$(aws apprunner list-services \
+            --query "ServiceSummaryList[?ServiceName=='$SERVICE_NAME'].ServiceArn" \
+            --output text 2>/dev/null || echo "")
+
+          if [ -z "$SERVICE_ARN" ]; then
+            echo "Creating new App Runner service: $SERVICE_NAME"
+            SERVICE_ARN=$(aws apprunner create-service \
+              --service-name "$SERVICE_NAME" \
+              --source-configuration "{
+                \"ImageRepository\": {
+                  \"ImageIdentifier\": \"$ECR_IMAGE\",
+                  \"ImageConfiguration\": {\"Port\": \"8000\"},
+                  \"ImageRepositoryType\": \"ECR\"
+                },
+                \"AuthenticationConfiguration\": {
+                  \"AccessRoleArn\": \"$ROLE_ARN\"
+                }
+              }" \
+              --instance-configuration "Cpu=1 vCPU,Memory=2 GB" \
+              --query "Service.ServiceArn" \
+              --output text)
+          else
+            echo "Updating existing App Runner service: $SERVICE_ARN"
+            aws apprunner update-service \
+              --service-arn "$SERVICE_ARN" \
+              --source-configuration "{
+                \"ImageRepository\": {
+                  \"ImageIdentifier\": \"$ECR_IMAGE\",
+                  \"ImageConfiguration\": {\"Port\": \"8000\"},
+                  \"ImageRepositoryType\": \"ECR\"
+                },
+                \"AuthenticationConfiguration\": {
+                  \"AccessRoleArn\": \"$ROLE_ARN\"
+                }
+              }"
+          fi
+
+          # Wait and print service URL
+          echo "Waiting for service to be running ..."
+          aws apprunner wait service-updated --service-arn "$SERVICE_ARN" 2>/dev/null || true
+          SERVICE_URL=$(aws apprunner describe-service \
+            --service-arn "$SERVICE_ARN" \
+            --query "Service.ServiceUrl" \
+            --output text)
+          echo "Service URL: https://$SERVICE_URL"

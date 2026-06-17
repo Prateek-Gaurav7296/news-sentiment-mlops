@@ -3,3 +3,9 @@ scikit-learn
 mlflow
 pyarrow
 prefect
+fastapi
+uvicorn[standard]
+pydantic
+prometheus-client
+httpx
+pytest

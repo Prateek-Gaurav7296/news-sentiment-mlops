@@ -64,9 +64,122 @@ python pipelines/training_flow.py
 
 ---
 
-## Week 2 — Coming Soon
+## Week 2 — FastAPI Serving, Docker, AWS CI/CD
 
-- **Drift detection** with Evidently AI (comparing live predictions vs `reference.parquet`)
-- **FastAPI inference server** serving the best registered MLflow model
+### Architecture
+
+```
+┌─────────────────────────────────────────────────────┐
+│                   GitHub Actions                     │
+│  push to main → test → build → ECR → App Runner     │
+└────────────────────┬────────────────────────────────┘
+                     │
+         ┌───────────▼───────────┐
+         │   Docker Compose      │
+         │  ┌─────────────────┐  │
+         │  │  FastAPI :8000  │◄─┼── POST /predict
+         │  └────────┬────────┘  │
+         │           │           │
+         │  ┌────────▼────────┐  │
+         │  │  MLflow :5000   │  │
+         │  └─────────────────┘  │
+         │  ┌─────────────────┐  │
+         │  │ Prometheus:9090 │  │
+         │  └────────┬────────┘  │
+         │  ┌────────▼────────┐  │
+         │  │  Grafana :3000  │  │
+         │  └─────────────────┘  │
+         └───────────────────────┘
+```
+
+### Run locally with Docker
+
+```bash
+docker-compose up --build
+# API:        http://localhost:8000
+# MLflow:     http://localhost:5000
+# Prometheus: http://localhost:9090
+# Grafana:    http://localhost:3000  (admin / mlops123)
+```
+
+### API endpoints
+
+```bash
+# Health check
+curl http://localhost:8000/health
+
+# Single prediction
+curl -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"headline": "Apple reports record profits this quarter"}'
+
+# Batch prediction
+curl -X POST http://localhost:8000/predict/batch \
+  -H "Content-Type: application/json" \
+  -d '{
+    "headlines": [
+      {"headline": "Apple reports record profits this quarter"},
+      {"headline": "Bank collapse triggers market panic"},
+      {"headline": "Fed holds rates steady amid uncertainty"}
+    ]
+  }'
+
+# Prometheus metrics
+curl http://localhost:8000/metrics
+```
+
+### Run standalone inference (no server needed)
+
+```bash
+python src/predict.py
+```
+
+### Deploy to AWS
+
+**One-time setup:**
+
+```bash
+# 1. Create ECR repository
+aws ecr create-repository \
+  --repository-name news-sentiment-mlops \
+  --region ap-south-1
+
+# 2. Create IAM role for App Runner to pull from ECR
+#    Role name: AppRunnerECRAccessRole
+#    Attach policy: AmazonEC2ContainerRegistryReadOnly
+
+# 3. Add GitHub Actions secrets in repo Settings → Secrets:
+#    AWS_ACCESS_KEY_ID     = your IAM key
+#    AWS_SECRET_ACCESS_KEY = your IAM secret
+```
+
+**Deploy (automatic on push):**
+
+```bash
+git add .
+git commit -m "Week 2 — FastAPI serving, Docker, AWS ECR, GitHub Actions CI/CD"
+git push origin main
+# GitHub Actions triggers: test → build+push ECR → deploy App Runner
+```
+
+### What Week 2 Builds
+
+| File | Purpose |
+|------|---------|
+| `api/schemas.py` | Pydantic request/response models |
+| `api/metrics.py` | Prometheus counters, histograms, gauges |
+| `api/main.py` | FastAPI app with /predict, /health, /metrics |
+| `src/predict.py` | Standalone inference script |
+| `Dockerfile` | Multi-stage build for linux/amd64 |
+| `docker-compose.yml` | Full local stack (API + MLflow + Prometheus + Grafana) |
+| `monitoring/prometheus.yml` | Prometheus scrape config |
+| `.github/workflows/retrain_deploy.yml` | CI/CD: test → ECR → App Runner |
+| `tests/test_api.py` | pytest API tests |
+
+---
+
+## Week 3 — Coming Soon
+
+- **Evidently AI** drift detection comparing live predictions vs `data/reference.parquet`
 - **Automated retraining trigger** when drift score exceeds threshold
 - **Prefect scheduled deployment** running drift checks on a cron schedule
