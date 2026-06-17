@@ -1,0 +1,14 @@
+artifact_uri: /Users/prateekgaurav/mlops/mlruns/234250036402331890/8e67bac337fb4aed95a07ccdf9dd3ab4/artifacts
+end_time: 1781723216830
+entry_point_name: ''
+experiment_id: '234250036402331890'
+lifecycle_stage: active
+run_id: 8e67bac337fb4aed95a07ccdf9dd3ab4
+run_name: multinomial-nb
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1781723215440
+status: 3
+tags: []
+user_id: prateekgaurav

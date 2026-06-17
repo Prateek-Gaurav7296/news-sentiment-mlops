@@ -1,0 +1,14 @@
+artifact_uri: /Users/prateekgaurav/mlops/mlruns/234250036402331890/c243d8b7864c42cfaa2ba751791f93eb/artifacts
+end_time: 1781723219625
+entry_point_name: ''
+experiment_id: '234250036402331890'
+lifecycle_stage: active
+run_id: c243d8b7864c42cfaa2ba751791f93eb
+run_name: random-forest
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1781723216831
+status: 3
+tags: []
+user_id: prateekgaurav

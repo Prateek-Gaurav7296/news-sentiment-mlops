@@ -1,0 +1,6 @@
+artifact_location: /Users/prateekgaurav/mlops/mlruns/234250036402331890
+creation_time: 1781723212616
+experiment_id: '234250036402331890'
+last_update_time: 1781723212616
+lifecycle_stage: active
+name: news-sentiment-drift-monitor

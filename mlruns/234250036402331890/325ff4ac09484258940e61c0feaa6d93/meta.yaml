@@ -1,0 +1,14 @@
+artifact_uri: /Users/prateekgaurav/mlops/mlruns/234250036402331890/325ff4ac09484258940e61c0feaa6d93/artifacts
+end_time: 1781723215438
+entry_point_name: ''
+experiment_id: '234250036402331890'
+lifecycle_stage: active
+run_id: 325ff4ac09484258940e61c0feaa6d93
+run_name: logistic-regression
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1781723212750
+status: 3
+tags: []
+user_id: prateekgaurav
